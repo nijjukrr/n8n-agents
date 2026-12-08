@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TRY HARD · Coding consistency</title><style>
+*{box-sizing:border-box}body{margin:0;background:#eaf2ee;color:#073d32;font:15px/1.5 system-ui,sans-serif;padding:16px}main{max-width:980px;margin:auto}header{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:14px}h1{font-size:25px;margin:0}h2{font-size:17px;margin:0}p{margin:4px 0;color:#6b8175;font-size:13px}button{background:#c4f49a;border:0;border-radius:8px;color:#073d32;padding:9px 13px;cursor:pointer;font:inherit}button:disabled{opacity:.5}.card{background:white;border-radius:16px;padding:16px;margin-bottom:12px}.row{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}a{color:#236e51;font-size:13px}.stats{font-size:13px;color:#72847a;margin-top:10px}.stats strong{font-size:21px;color:#073d32}.heatmap{overflow-x:auto;margin-top:12px}.heatmap svg{display:block;width:100%;min-width:660px}.status{font-size:13px;padding:8px;background:#edf4ef;border-radius:8px;margin-top:12px}.legend{display:flex;align-items:center;justify-content:flex-end;gap:4px;color:#72847a;font-size:11px}.swatch{width:11px;height:11px;border-radius:2px}footer{font-size:12px;color:#6b8175}
+</style></head><body><main><header><div><h1>TRY HARD · Coding consistency</h1><p>Real public activity · Rolling 365 days</p></div><button id="refresh">Refresh</button></header><div id="cards"></div><footer id="updated" aria-live="polite">Loading public calendars…</footer></main>
+<script>
+const sources=[['github','GitHub','nijjukrr','https://github.com/nijjukrr','contributions'],['leetcode','LeetCode','nijjju','https://leetcode.com/u/nijjju/','submissions']];
+const palette=['#e7eee9','#c4f49a','#85cc8e','#399967','#075143'];
+const root=document.getElementById('cards'),ns='http://www.w3.org/2000/svg';
+function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n}
+function svg(tag,attrs,txt){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(txt!=null)n.textContent=txt;return n}
+function draw(entry,data){
+ const [key,name,user,link,unit]=entry,card=node('section','card'),row=node('div','row'),a=node('a','','@'+user+' ↗');a.href=link;a.target='_blank';a.rel='noopener';row.append(node('h2','',name),a);card.append(row);root.append(card);
+ if(!data?.days){card.append(node('div','status',data?.error||'Loading…'));return}
+ const days=data.days,known=days.filter(d=>Number.isInteger(d.count)),total=known.reduce((n,d)=>n+d.count,0),active=known.filter(d=>d.count>0).length,unknown=days.length-known.length;
+ const stats=node('div','stats');stats.append(node('strong','',String(total)),document.createTextNode(' '+unit+' · '+active+' active days'+(unknown?' · '+unknown+' days unavailable':'')));card.append(stats);
+ const grid=svg('svg',{viewBox:'0 0 730 115',role:'img','aria-label':name+' daily activity calendar'}),offset=new Date(days[0].date+'T00:00:00Z').getUTCDay();let last=-1;
+ days.forEach((d,i)=>{const dt=new Date(d.date+'T00:00:00Z'),x=22+Math.floor((i+offset)/7)*13,y=20+((i+offset)%7)*13;
+ if(dt.getUTCMonth()!==last){if(i===0||dt.getUTCDate()<=7)grid.append(svg('text',{x,y:12,fill:'#72847a','font-size':10},dt.toLocaleDateString('en',{month:'short',timeZone:'UTC'})));last=dt.getUTCMonth()}
+ const c=d.count,level=c===0?0:c<=1?1:c<=3?2:c<=6?3:4;
+ const rect=svg('rect',{x,y,width:10.5,height:10.5,rx:2,fill:c===null?'#f8faf8':palette[level],stroke:c===null?'#b5c1b9':'none','stroke-dasharray':c===null?'2 2':'none'});
+ rect.append(svg('title',{},d.date+': '+(c===null?'unavailable':c+' '+unit)));grid.append(rect);
+ });
+ const wrap=node('div','heatmap');wrap.append(grid);card.append(wrap);const legend=node('div','legend');legend.append(node('span','','Less'));for(const c of palette){const n=node('span','swatch');n.style.background=c;legend.append(n)}legend.append(node('span','','More'));card.append(legend);
+}
+async function refresh(){const b=document.getElementById('refresh');b.disabled=true;root.replaceChildren();sources.forEach(s=>draw(s,null));try{const r=await fetch('/api/activity');if(!r.ok)throw Error();const data=await r.json();root.replaceChildren();sources.forEach(s=>draw(s,data[s[0]]));document.getElementById('updated').textContent='Checked: '+new Date(data.updatedAt).toLocaleString()+' · refreshes every 15 minutes while open.';}catch{root.replaceChildren();sources.forEach(s=>draw(s,{error:'Could not load the calendar. Please retry.'}));document.getElementById('updated').textContent='Activity unavailable.'}finally{b.disabled=false}}
+document.getElementById('refresh').onclick=refresh;refresh();setInterval(refresh,900000);
+</script></body></html>
