@@ -1,0 +1,14 @@
+{
+  "name": "try-hard-heatmap",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "cheerio": "1.1.2"
+  }
+}
